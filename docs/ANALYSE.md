@@ -1,6 +1,6 @@
 # Analyse de l'implémentation
 
-État du code au 28/11/2026 (`main`, après la PR n°6). Les numéros entre crochets renvoient à [RESSOURCES.md](RESSOURCES.md).
+État du code au 02/12/2026, service compris (PR n°8). Les numéros entre crochets renvoient à [RESSOURCES.md](RESSOURCES.md).
 
 ## 1. Complexité
 
@@ -15,10 +15,10 @@ Lignes non vides (docstrings comprises), puis lignes de code seules (sans docstr
 | `client/` | 167 | 160 | 7 |
 | `as_server/` | 28 | 26 | 2 |
 | `tgs_server/` | 93 | 85 | 5 |
-| `service/` (squelette) | 60 | 16 | 2 |
-| Total | 607 | 516 | 33 |
+| `service/` | 55 | 53 | 2 |
+| Total | 602 | 553 | 33 |
 
-Les tests font 279 lignes non vides pour 53 tests. Le client et le service n'ont pas de tests.
+Les tests font 357 lignes non vides pour 70 tests. Le client n'a pas de tests.
 
 ### Messages
 
@@ -48,7 +48,7 @@ Chaque chiffré ajoute 12 octets de nonce et 16 de tag, puis l'hexadécimal doub
 | Client | 1 | 2 | 3 | 0 |
 | AS | 0 | 2 | 0 | 1 |
 | TGS | 0 | 2 | 2 | 1 |
-| Service (prévu) | 0 | 1 | 2 | 0 |
+| Service | 0 | 1 | 2 | 0 |
 | Total | 1 | 7 | 7 | 2 |
 
 `init_keys.py` fait en plus, une seule fois, 1 `derive_key` et 2 `new_session_key`.
@@ -65,9 +65,7 @@ Machine : Python 3.13.18, `cryptography` 50.0.2, OpenSSL 3.5.9, 4 cœurs Intel X
 | `new_session_key` (aes128 / weak8) | 0,9 µs / 2,7 µs |
 | `handle_request` de l'AS | 19,6 µs |
 | `handle_request` du TGS, cache vide | 35,1 µs |
-| authentification complète, sans réseau | 15,4 ms |
-
-L'authentification complète a été mesurée avec le service de la branche d'Enzo, corrigé localement pour la mesure.
+| authentification complète, sans réseau | 16 ms environ |
 
 Le coût dominant est PBKDF2 : environ 97 % du temps d'une authentification. Tout le reste (7 chiffrements, 7 déchiffrements, 2 clés, les contrôles) prend moins de 0,5 ms. PBKDF2 est lent exprès, pour freiner les attaques par dictionnaire sur le mot de passe.
 
@@ -112,7 +110,6 @@ Ces attaques visent le vrai Kerberos, surtout dans Active Directory. Elles sont 
 | Pas de chiffrement du transport ni d'authentification du canal | `common/net.py` envoie du JSON en clair sur TCP | Les noms des clients et des services et les types de messages se lisent sur le réseau. Un message `ERROR` n'est pas authentifié : un attaquant peut en injecter un faux, que le client affiche. |
 | Un thread par connexion, sans limite | `serve_socket` lance un `threading.Thread` à chaque `accept()`, chaque connexion peut rester ouverte 10 s (`CONN_TIMEOUT`) | Beaucoup de connexions lentes suffisent à épuiser le serveur (déni de service). La purge en O(n) sous verrou aggrave le problème. |
 | Horloges synchronisées | toutes les vérifications utilisent `time.time()` de la machine qui vérifie, avec `CLOCK_SKEW = 300` | Si les horloges diffèrent de plus de 5 minutes, l'authentification échoue. Si on peut décaler l'horloge d'un serveur, il accepte des tickets expirés. Sur une seule machine, le problème ne se voit pas. |
-| Service pas terminé | `service/service.py` renvoie toujours `error("non implémenté")` sur `main` | Pas d'authentification mutuelle de bout en bout pour l'instant. |
 
 Les tests montrent déjà plusieurs protections qui marchent : rejeu refusé, TGT modifié ou d'une autre clé refusé, timestamp hors fenêtre refusé.
 
@@ -138,6 +135,6 @@ Liste des écarts : [PROTOCOLE.md](PROTOCOLE.md#écarts-avec-la-rfc-4120-kerbero
 | --- | --- |
 | AES-GCM refuse une clé de 8 bits, alors que l'idée de départ était une clé de 8 bits | Des clés AES-128 fabriquées à partir d'un seul octet (`weak_key`, mode `weak8`) : 256 clés possibles |
 | Ne jamais réutiliser un nonce avec la même clé (consigne de la référente) | Nonce aléatoire de 12 octets tiré à chaque `encrypt`, aucun appel à `AESGCM` ailleurs que dans `common/crypto.py` |
-| Planning : deux semaines sans travail (vacances et examens, semaines du 19/10 et du 26/10), soutenance le 4/12 | Le code a été écrit entre le 17/11 et le 28/11 ; le service n'est pas encore fusionné |
+| Planning : deux semaines sans travail (vacances et examens, semaines du 19/10 et du 26/10), soutenance le 4/12 | Le code a été écrit entre le 17/11 et le 02/12 |
 | Prise en main de Git et des pull requests | Plusieurs commits faits dans l'interface web de GitHub, branches `feat/...` pas toujours utilisées, une PR qui touchait d'autres dossiers que le sien. Les règles sont dans [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | Intégrer le travail de chacun | Un contrat des messages fixé dès le 17/11 (champs, `aad`, clés) et des squelettes à compléter. Chaque serveur se teste seul en appelant `handle_request`. Des écarts sont quand même apparus : la durée de rétention du replay cache n'était pas la même dans le TGS et dans la consigne du service (corrigée dans `service/README.md`) |

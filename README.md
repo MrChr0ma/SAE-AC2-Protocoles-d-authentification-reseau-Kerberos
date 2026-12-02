@@ -6,7 +6,7 @@ Sujet AC2 « Protocoles d'authentification réseau : Kerberos », groupe 19.
 Équipe : Hector Decorme, Denis Du, Enzo-Cire Moubongo-Ganga, Sasha Pellereau.
 Référente : Anamaria Costache (LRE).
 
-Soutenance : vendredi 4 décembre 2026.
+Soutenance : vendredi 4 décembre 2026 à 10 h.
 
 ## Le sujet
 
@@ -48,17 +48,17 @@ Chaque réponse du KDC contient une partie chiffrée avec une clé que le client
 
 Choix techniques : Python 3.10+, bibliothèque `cryptography` avec AES-GCM (`AESGCM`, validé par la référente), nonce aléatoire à chaque chiffrement, clé du client dérivée par PBKDF2-HMAC-SHA256, messages JSON sur TCP.
 
-## État au 28 novembre 2026
+## État au 2 décembre 2026
 
 | Composant | Dossier | Qui | État |
 | --- | --- | --- | --- |
 | Client | [`client/`](client/README.md) | Denis | fait, fusionné le 20/11 (PR n°3) |
 | AS | [`as_server/`](as_server/README.md) | Sasha | fait, fusionné le 25/11 (PR n°5) |
 | TGS | [`tgs_server/`](tgs_server/README.md) | Hector | fait : vérifications le 25/11 (PR n°4), terminé le 28/11 (PR n°6) |
-| Service | [`service/`](service/README.md) | Enzo | en cours, pas encore fusionné |
+| Service | [`service/`](service/README.md) | Enzo | fait, fusionné le 02/12 (PR n°8) |
 | Code commun, tests, squelettes | [`common/`](common/README.md), `tests/`, `scripts/` | Hector | fait le 17/11 |
 
-Sur `main`, le service est encore le squelette : il répond `ERROR "non implémenté"`. Le client va donc jusqu'à l'AP_REQ puis affiche cette erreur. L'authentification complète marchera quand le service sera fusionné.
+Les trois échanges fonctionnent de bout en bout : le client affiche « authentification mutuelle réussie, accès au service 'mail' ».
 
 ## Organisation du dépôt
 
@@ -120,12 +120,13 @@ KRB_KEY_MODE=weak8 python -m tgs_server.tgs_server
 pytest
 ```
 
-53 tests au 28/11 : `test_crypto.py` (17), `test_net.py` (12), `test_as_server.py` (2), `test_tgs_server.py` (22). Les serveurs sont testés sans réseau, en appelant directement `handle_request`. Il n'y a pas encore de tests pour le client et le service, ni de test de bout en bout.
+70 tests au 02/12 : `test_crypto.py` (17), `test_net.py` (12), `test_as_server.py` (2), `test_tgs_server.py` (22), `test_service.py` (17). Les serveurs sont testés sans réseau, en appelant directement `handle_request`. Il n'y a pas encore de tests pour le client, ni de test de bout en bout automatique.
 
 ## Documentation
 
 - [docs/PROTOCOLE.md](docs/PROTOCOLE.md) : le protocole, le contrat des messages, les écarts avec la RFC 4120.
 - [docs/ANALYSE.md](docs/ANALYSE.md) : complexité, attaques connues, failles de notre version, ce qui manque, difficultés.
+- [docs/DEMO.md](docs/DEMO.md) : faire la démo à la main, pas à pas.
 - [docs/JOURNAL.md](docs/JOURNAL.md) : journal de bord.
 - [docs/RESSOURCES.md](docs/RESSOURCES.md) : sources.
 - [CONTRIBUTING.md](CONTRIBUTING.md) : règles de travail.

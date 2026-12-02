@@ -1,8 +1,6 @@
 # `service/` : le service « mail »
 
-État : en cours, pas encore fusionné. Auteur : Enzo. Fichier : [`service.py`](service.py). Port : 8802.
-
-Sur `main`, `service.py` est encore le squelette du 17/11 : `handle_request` répond toujours `ERROR "non implémenté"`. Les étapes ci-dessous correspondent aux `# TODO` de ce squelette.
+État : fait, fusionné le 02/12 (PR n°8). Auteur : Enzo. Fichier : [`service.py`](service.py). Port : 8802.
 
 ## Rôle
 
@@ -39,19 +37,19 @@ Ou un `ERROR`, par exemple `{"type": "ERROR", "reason": "ticket expiré"}`.
 
 Garde la signature `handle_request(msg, k_service)` : `main()` du squelette et les tests d'exemple l'utilisent. `config` n'a pas de constante pour K_service, la clé vient uniquement de `keys.json`.
 
-## Étapes à coder
+## Étapes
 
 Dans `handle_request(msg, k_service)` :
 
-- [ ] 1. Vérifier `msg["type"] == "AP_REQ"` et la présence de `ticket` et `auth`.
-- [ ] 2. Ouvrir le ticket avec K_service (`"TICKET"`) et récupérer `k_c_service`.
-- [ ] 3. Vérifier que le ticket n'a pas expiré (`time.time() < ticket["exp"]`).
-- [ ] 4. Ouvrir l'authenticator avec K_c_service (`"AP_AUTH"`).
-- [ ] 5. Vérifier que `auth["client"] == ticket["client"]`.
-- [ ] 6. Vérifier que `abs(time.time() - auth["ts"]) <= config.CLOCK_SKEW`.
-- [ ] 7. Replay cache : purger, refuser si `(client, ts)` déjà vu, sinon ajouter.
-- [ ] 8. Construire `enc_part = encrypt(k_c_service, {"ts": auth["ts"] + 1}, "AP_REP")`.
-- [ ] 9. Écrire « accès accordé à alice » avec `log(NAME, ...)` et renvoyer `{"type": "AP_REP", "enc_part": ...}`.
+- [x] 1. Vérifier `msg["type"] == "AP_REQ"` et la présence de `ticket` et `auth`.
+- [x] 2. Ouvrir le ticket avec K_service (`"TICKET"`) et récupérer `k_c_service`.
+- [x] 3. Vérifier que le ticket n'a pas expiré (`time.time() < ticket["exp"]`).
+- [x] 4. Ouvrir l'authenticator avec K_c_service (`"AP_AUTH"`).
+- [x] 5. Vérifier que `auth["client"] == ticket["client"]`.
+- [x] 6. Vérifier que `abs(time.time() - auth["ts"]) <= config.CLOCK_SKEW`.
+- [x] 7. Replay cache : purger, refuser si `(client, ts)` déjà vu, sinon ajouter.
+- [x] 8. Construire `enc_part = encrypt(k_c_service, {"ts": auth["ts"] + 1}, "AP_REP")`.
+- [x] 9. Écrire « accès accordé à alice » avec `log(NAME, ...)` et renvoyer `{"type": "AP_REP", "enc_part": ...}`.
 
 ## Contrôles et erreurs
 
@@ -92,46 +90,10 @@ Garder l'entrée jusqu'à `ts + 2 * CLOCK_SKEW`, comme le TGS, et pas `ts + CLOC
 ```bash
 python scripts/init_keys.py --password motdepasse   # une fois
 python -m service.service
+python -m pytest tests/test_service.py
 ```
 
-`tests/test_service.py` n'existe pas encore. Exemple pour le commencer, en jouant le rôle du TGS :
-
-```python
-import time
-from common.crypto import decrypt, encrypt, new_session_key
-from service.service import handle_request
-
-K_SERVICE = new_session_key()
-
-def make_request(exp_offset=600, ts_offset=0, client_auth="alice"):
-    k_c_service = new_session_key()
-    ticket = encrypt(K_SERVICE, {"client": "alice", "k_c_service": k_c_service.hex(),
-                                 "exp": time.time() + exp_offset}, "TICKET")
-    ts = time.time() + ts_offset
-    auth = encrypt(k_c_service, {"client": client_auth, "ts": ts}, "AP_AUTH")
-    return {"type": "AP_REQ", "ticket": ticket, "auth": auth}, k_c_service, ts
-
-def test_acces_ok_et_ts_plus_un():
-    req, k, ts = make_request()
-    rep = handle_request(req, K_SERVICE)
-    assert rep["type"] == "AP_REP"
-    assert decrypt(k, rep["enc_part"], "AP_REP")["ts"] == ts + 1
-
-def test_rejeu_refuse():
-    req, _, _ = make_request()
-    assert handle_request(req, K_SERVICE)["type"] == "AP_REP"
-    assert handle_request(req, K_SERVICE)["type"] == "ERROR"
-
-def test_ticket_expire():
-    req, _, _ = make_request(exp_offset=-1)
-    assert handle_request(req, K_SERVICE)["type"] == "ERROR"
-
-def test_ticket_d_un_autre_service():
-    req, _, _ = make_request()
-    assert handle_request(req, new_session_key())["type"] == "ERROR"
-```
-
-Comme pour le TGS, ajouter une fixture qui vide `replay_cache` avant chaque test (voir `tests/test_tgs_server.py`).
+`tests/test_service.py` joue le rôle du TGS et du client : il fabrique des AP_REQ valides ou piégés et vérifie la réponse du service (17 tests).
 
 ## Points d'attention
 
@@ -146,10 +108,10 @@ Comme pour le TGS, ajouter une fixture qui vide `replay_cache` avant chaque test
 
 ## C'est terminé quand
 
-- [ ] un AP_REQ valide reçoit un AP_REP qui contient `ts + 1` ;
-- [ ] un ticket expiré, modifié ou chiffré pour un autre service est refusé ;
-- [ ] un authenticator d'un autre client ou trop ancien est refusé ;
-- [ ] un authenticator rejoué est refusé ;
-- [ ] le log affiche « accès accordé à alice » ;
-- [ ] le client affiche « authentification mutuelle réussie » ;
-- [ ] `pytest` passe, avec `tests/test_service.py`.
+- [x] un AP_REQ valide reçoit un AP_REP qui contient `ts + 1` ;
+- [x] un ticket expiré, modifié ou chiffré pour un autre service est refusé ;
+- [x] un authenticator d'un autre client ou trop ancien est refusé ;
+- [x] un authenticator rejoué est refusé ;
+- [x] le log affiche « accès accordé à alice » ;
+- [x] le client affiche « authentification mutuelle réussie » ;
+- [x] `pytest` passe, avec `tests/test_service.py`.
