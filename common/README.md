@@ -164,5 +164,5 @@ Pas encore testés : `load_keys`, `init_keys.py` et `serve` (le vrai lancement s
 
 - [x] `config.py`, `crypto.py`, `net.py` écrits et testés ;
 - [x] `scripts/init_keys.py` crée `keys.json` ;
-- [x] `pytest` passe sur `main` (53 tests au 28/11) ;
+- [x] `pytest` passe sur `main` (70 tests au 02/12) ;
 - [ ] le scénario complet fonctionne sur `main` (client → AS → TGS → service) : il manque le service.

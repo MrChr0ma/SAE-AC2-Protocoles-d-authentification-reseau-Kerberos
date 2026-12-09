@@ -84,20 +84,18 @@ Le `ts` de l'AP_REP est celui de l'authenticator `AP_AUTH` plus 1, pas l'heure d
 
 ### Vérifications côté serveur
 
-La colonne « Service » décrit ce qui est prévu : sur `main`, le service n'est pas encore codé.
-
 | Contrôle | AS | TGS | Service |
 | --- | --- | --- | --- |
-| requête bien formée (type, champs présents) | oui | oui | prévu |
+| requête bien formée (type, champs présents) | oui | oui | oui |
 | client connu (dans `keys.json`, pas un nom réservé) | oui | non | non |
 | service connu | — | oui | — |
-| ticket (TGT ou ticket de service) déchiffrable avec la clé du serveur | — | oui | prévu |
-| ticket non expiré (`now < exp`) | — | oui | prévu |
-| authenticator déchiffrable avec la clé de session du ticket | — | oui | prévu |
-| `ts` est un nombre fini | — | oui | prévu |
-| client de l'authenticator = client du ticket | — | oui | prévu |
-| `abs(now - ts) <= 300 s` | — | oui | prévu |
-| authenticator jamais vu (replay cache, entrée gardée jusqu'à `ts + 600 s`) | — | oui | prévu |
+| ticket (TGT ou ticket de service) déchiffrable avec la clé du serveur | — | oui | oui |
+| ticket non expiré (`now < exp`) | — | oui | oui |
+| authenticator déchiffrable avec la clé de session du ticket | — | oui | oui |
+| `ts` est un nombre fini | — | oui | oui |
+| client de l'authenticator = client du ticket | — | oui | oui |
+| `abs(now - ts) <= 300 s` | — | oui | oui |
+| authenticator jamais vu (replay cache, entrée gardée jusqu'à `ts + 600 s`) | — | oui | oui |
 
 Le TGS ne vérifie pas que le client du TGT existe : il fait confiance à tout TGT qui s'ouvre avec K_tgs. Les messages d'erreur exacts sont dans le README de chaque dossier.
 

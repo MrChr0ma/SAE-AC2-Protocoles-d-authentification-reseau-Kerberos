@@ -50,6 +50,10 @@ AS de Sasha fusionné (PR n°5). Ouverture du TGT et de l'authenticator et véri
 
 Replay cache et réponse TGS_REP du TGS fusionnés (PR n°6). Le service d'Enzo est en cours, pas encore fusionné.
 
+## 02/12/2026 : service terminé
+
+Service d'Enzo fusionné (PR n°8) : ouverture du ticket, vérification de l'authenticator, replay cache gardé `2 * CLOCK_SKEW` comme dans le TGS, réponse `ts + 1`. Ajouts après relecture : docstrings, `log`, refus d'un `ts` qui n'est pas un nombre fini, et `tests/test_service.py` (17 tests). L'authentification mutuelle fonctionne de bout en bout.
+
 ## 04/12/2026 : soutenance
 
-Soutenance prévue le vendredi 4 décembre.
+Soutenance le vendredi 4 décembre à 10 h.
